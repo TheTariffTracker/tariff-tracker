@@ -1,17 +1,42 @@
 name: Census trade monthly sync
 
 # Census Bureau International Trade data: published with a 2-3 month lag.
-# Running on the 15th of each month catches new releases promptly.
 # A single run can take 5-10+ minutes per new month; usually only one new
 # month is added per run.
+#
+# WHY FIVE DAYS A MONTH AND NOT ONE. Since 2026-11-15 the Census imports/hs
+# endpoint returns HTTP 524 (Cloudflare origin timeout) at a flat ~125s for a
+# whole-month query. Verified it is NOT a size threshold: 2026-07 and 2026-08
+# fail identically, and 2026-08 had already been ingested successfully a month
+# earlier. Even a single HS chapter does not return; only 4-digit headings do,
+# at 30-60s each for ~100KB, which makes chunking ~1,200 requests and many
+# hours. So this is an upstream problem with no cheap client-side fix.
+#
+# The cost of the single 15th-of-the-month run was that September 2026 was
+# missed and the job had no way to recover before December. Knocking on five
+# days lets it self-heal the moment the endpoint recovers. A caught-up run is
+# cheap -- the month range comes out empty and the script exits in seconds
+# without calling Census at all -- so the only cost is a few red runs while
+# the endpoint stays broken.
+#
+# Census data is republished and revised, so nothing is lost by waiting; the
+# incremental walk off system_state.census_last_month picks up every missed
+# month once a run succeeds.
 
 on:
   schedule:
-    # 13:47 UTC on the 15th of each month ≈ 8:45-ish AM ET. Off-hour minute
-    # (not 0) avoids the GitHub Actions top-of-hour scheduling delay — see
-    # dts-weekday.yml. Spaced 6 minutes after MTS (which fires the 1st and
-    # 15th) so the two don't compete for runners on the 15th.
-    - cron: '47 13 15 * *'
+    # 13:59 UTC on the 15th, 18th, 21st, 24th and 27th.
+    #
+    # Minute 59: after the ~13:30 UTC FT-900 release, and clear of the three
+    # MTS workflows at :41 / :47 / :53. The previous value was 13:47 on the
+    # 15th -- identical to mts-outlays-twice-monthly.yml, which was added
+    # later; the old comment here claimed a 6-minute gap from MTS that had
+    # silently stopped being true.
+    #
+    # Off-hour minute (not 0/15/30/45) avoids the GitHub Actions scheduling
+    # delay -- see dts-weekday.yml. Days deliberately skip the 1st and the
+    # 23rd, which are MTS days.
+    - cron: '59 13 15,18,21,24,27 * *'
   workflow_dispatch: {}
 
 jobs:

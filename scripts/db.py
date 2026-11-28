@@ -50,7 +50,25 @@ def _build_session() -> requests.Session:
         connect=5,
         read=5,
         backoff_factor=2,  # waits 0s, 2s, 4s, 8s, 16s between attempts
-        status_forcelist=[500, 502, 503, 504, 429],
+        # 429 + 5xx are the standard transient set. 520-527 are Cloudflare's
+        # own edge codes, which are NOT part of 5xx as urllib3 counts them and
+        # so were getting exactly one attempt before the caller raised.
+        #
+        # Added 2026-11-28 after the Census imports/hs endpoint spent two weeks
+        # returning 524 (origin timeout) at a flat ~125s for whole-month
+        # queries. It is intermittent, not dead -- the same request returned
+        # 200 and streamed 49MB earlier the same day -- so a single attempt is
+        # close to a coin flip and five attempts is not.
+        #
+        # Note this session is shared with the Supabase calls, which also sit
+        # behind Cloudflare. Retrying a POST/PATCH on a 52x can re-send an
+        # upsert, which is safe here only because every upsert in this codebase
+        # is idempotent (on_conflict). Keep it that way.
+        status_forcelist=[
+            429,
+            500, 502, 503, 504,
+            520, 521, 522, 523, 524, 525, 526, 527,
+        ],
         allowed_methods={"GET", "HEAD", "POST", "PATCH"},
         raise_on_status=False,
     )

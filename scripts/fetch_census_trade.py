@@ -28,9 +28,13 @@ Notes:
     is headers; rest are data aligned to those headers.
 """
 
+import contextlib
+import io as _io
 import json
 import os
+import re
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 
 from dotenv import load_dotenv
@@ -43,6 +47,28 @@ HISTORICAL_BASELINE_MONTH = "2025-01"
 LAG_MONTHS = 2  # Census data lags 2-3 months
 CENSUS_FETCH_TIMEOUT = 240  # large response, generous timeout
 STATE_KEY = "census_last_month"
+
+# ---- Per-country chunking (added 2026-12-19) --------------------------
+# Census's imports/hs endpoint stopped serving whole-month queries in
+# November 2026: every request returns HTTP 524 (Cloudflare origin timeout)
+# at a flat ~125s. Verified NOT a size threshold -- months that had already
+# been ingested successfully, 2026-07 and 2026-08, began failing identically.
+# Narrowing the FIELDS does not help either (COMM_LVL=HS10 server-side still
+# 524s), which says the limit is Census computing the result, not the size of
+# the download.
+#
+# Slicing by CTY_CODE does work, and dramatically: the three largest partners
+# return in 5-7s each, and all 241 Schedule C codes complete in ~95s at five
+# concurrent requests. That is FASTER than the single whole-month request was
+# when it still worked, so there is no fast path to fall back to -- this is
+# the only path now.
+#
+# Validated against 2026-08, which was already in trade_imports: 153,771 rows
+# chunked vs 153,771 stored, 197 countries both ways, and Germany's duty total
+# matching to the cent.
+SCHEDULE_C_URL = "https://www.census.gov/foreign-trade/schedules/c/country.txt"
+COUNTRY_WORKERS = 5
+COUNTRY_FETCH_TIMEOUT = 120
 
 # Fields we ask Census for. Order doesn't matter — we look up by name.
 # SUMMARY_LVL is critical: distinguishes Detail ('DET') from Country Grouping
@@ -90,32 +116,137 @@ def latest_available_month() -> str:
 
 # ===================== Fetch & filter =====================
 
-def fetch_census_month(api_key: str, month: str) -> tuple[list[str], list[list]] | None:
-    """Fetch Census imports/hs for one month. Returns (headers, rows) or None
-    if the month isn't published yet."""
-    params = {
-        "get": CENSUS_FIELDS,
-        "time": month,
-        "key": api_key,
-    }
-    print(f"  Fetching Census imports/hs for {month} ...")
-    resp = SESSION.get(CENSUS_BASE, params=params, timeout=CENSUS_FETCH_TIMEOUT)
-    if resp.status_code == 204 or resp.status_code == 404:
-        print(f"    HTTP {resp.status_code} — month not published yet.")
-        return None
-    if resp.status_code != 200:
-        print(f"    HTTP {resp.status_code}: {resp.text[:300]}")
-        resp.raise_for_status()
+def fetch_country_codes() -> list[str]:
+    """Schedule C country codes, fetched from Census rather than vendored.
 
-    print(f"    HTTP 200, {len(resp.content):,} bytes")
+    A hardcoded list would go stale silently the first time Census adds a
+    code, and a missing country means an undercounted month that looks
+    perfectly normal in the table. Fetched live, and the world-total guard in
+    fetch_month_mapped() catches it anyway if this list is ever short.
+    """
+    resp = SESSION.get(SCHEDULE_C_URL, timeout=60)
+    resp.raise_for_status()
+    codes = sorted({
+        m.group(1)
+        for m in re.finditer(r"^\s*(\d{4})\s*\|", resp.text, re.MULTILINE)
+    })
+    if len(codes) < 150:
+        raise RuntimeError(
+            f"Schedule C list looks wrong: parsed only {len(codes)} codes from "
+            f"{SCHEDULE_C_URL}. Refusing to run on a partial country list."
+        )
+    return codes
+
+
+def fetch_world_total_duty(api_key: str, month: str) -> float | None:
+    """Census's own all-countries total for the month, used as a checksum.
+
+    CTY_CODE='-' is Census's aggregate across every country. Summing its HS10
+    duty gives the figure the per-country pulls must add up to.
+    """
+    resp = SESSION.get(
+        CENSUS_BASE,
+        params={"get": CENSUS_FIELDS, "COMM_LVL": "HS10",
+                "CTY_CODE": "-", "time": month, "key": api_key},
+        timeout=COUNTRY_FETCH_TIMEOUT,
+    )
+    if resp.status_code in (204, 404):
+        return None
+    resp.raise_for_status()
     data = resp.json()
     if not isinstance(data, list) or len(data) < 2:
-        print(f"    Unexpected response shape: {type(data).__name__}")
         return None
     headers = data[0]
-    rows = data[1:]
-    print(f"    {len(rows):,} raw rows (all aggregation levels mixed)")
-    return headers, rows
+    i_lvl = headers.index("COMM_LVL")
+    i_dut = headers.index("CAL_DUT_MO")
+    total = 0.0
+    for r in data[1:]:
+        if r[i_lvl] != "HS10":
+            continue
+        v = parse_amount(r[i_dut])
+        if v:
+            total += v
+    return total
+
+
+def fetch_one_country(api_key: str, month: str, cty: str,
+                      year: int, mo: int) -> list[dict]:
+    """Fetch + filter one country's HS10 rows. Raises on anything unexpected."""
+    resp = SESSION.get(
+        CENSUS_BASE,
+        params={"get": CENSUS_FIELDS, "COMM_LVL": "HS10",
+                "CTY_CODE": cty, "time": month, "key": api_key},
+        timeout=COUNTRY_FETCH_TIMEOUT,
+    )
+    if resp.status_code in (204, 404):
+        return []          # country had no trade that month
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, list) or len(data) < 2:
+        return []
+    # filter_and_map is the single source of truth for what gets kept; it
+    # prints a per-call summary, which would be 241 blocks of noise here.
+    with contextlib.redirect_stdout(_io.StringIO()):
+        return filter_and_map(data[0], data[1:], year, mo)
+
+
+def fetch_month_mapped(api_key: str, month: str,
+                       year: int, mo: int) -> list[dict] | None:
+    """Fetch one month country by country. Returns mapped rows, or None if the
+    month isn't published yet.
+
+    ABORTS (raises) rather than returning partial data. An incomplete month is
+    invisible once it is in trade_imports -- the Itemized Duties and Historical
+    Archive pages would rank from an undercount with nothing to show anything
+    was wrong. A failed run is loud; a quiet undercount is not.
+    """
+    print(f"  Fetching Census imports/hs for {month}, country by country ...")
+
+    world_total = fetch_world_total_duty(api_key, month)
+    if world_total is None:
+        print(f"    Month {month} not published yet.")
+        return None
+    print(f"    Census all-countries duty total: ${world_total:,.2f}")
+
+    codes = fetch_country_codes()
+    print(f"    {len(codes)} Schedule C country codes; {COUNTRY_WORKERS} at a time ...")
+
+    mapped: list[dict] = []
+    failures: list[tuple[str, str]] = []
+    with ThreadPoolExecutor(max_workers=COUNTRY_WORKERS) as ex:
+        futs = {
+            ex.submit(fetch_one_country, api_key, month, c, year, mo): c
+            for c in codes
+        }
+        for fut in as_completed(futs):
+            cty = futs[fut]
+            try:
+                mapped.extend(fut.result())
+            except Exception as exc:                     # noqa: BLE001
+                failures.append((cty, repr(exc)[:200]))
+
+    if failures:
+        for cty, err in failures[:10]:
+            print(f"    FAILED {cty}: {err}", file=sys.stderr)
+        raise RuntimeError(
+            f"{len(failures)} of {len(codes)} country requests failed for "
+            f"{month} after retries. Aborting the month rather than writing "
+            f"an incomplete one."
+        )
+
+    got = sum(m["calculated_duties"] for m in mapped)
+    delta = got - world_total
+    print(f"    Kept {len(mapped):,} rows; duty ${got:,.2f}")
+    if abs(delta) > 0.5:
+        raise RuntimeError(
+            f"Completeness check FAILED for {month}: per-country duty total "
+            f"${got:,.2f} != Census all-countries total ${world_total:,.2f} "
+            f"(delta ${delta:,.2f}). A country is missing from the Schedule C "
+            f"list, or Census changed its aggregation. Aborting rather than "
+            f"writing an incomplete month."
+        )
+    print(f"    Completeness check OK (matches Census total exactly).")
+    return mapped
 
 
 def parse_amount(s: str | None) -> float | None:
@@ -291,13 +422,11 @@ def main(argv: list[str]) -> int:
     for month in months:
         print()
         print(f"=== Month: {month} ===")
-        result = fetch_census_month(api_key, month)
-        if result is None:
+        year, mo = yyyymm_to_tuple(month)
+        mapped = fetch_month_mapped(api_key, month, year, mo)
+        if mapped is None:
             print(f"  Skipping {month} (not yet published or empty).")
             continue
-        headers, rows = result
-        year, mo = yyyymm_to_tuple(month)
-        mapped = filter_and_map(headers, rows, year, mo)
 
         if not mapped:
             print(f"  No rows after filtering for {month}. Skipping write.")

@@ -14,7 +14,7 @@
 // hand-maintained, date-stamped metadata. Re-verify on the schedule and update
 // STATUS_AS_OF + the affected entries when the law moves.
 //
-// LEGAL STATUS AS OF November 2026 (verified 2026-11-01):
+// LEGAL STATUS AS OF January 2027 (verified 2027-01-01):
 //   • 2026-02-20 — SCOTUS held (6-3) that IEEPA does not authorize tariffs,
 //     striking down BOTH the "reciprocal" trade-deficit tariffs AND the
 //     fentanyl/trafficking tariffs on China, Mexico, and Canada. The Court of
@@ -22,10 +22,13 @@
 //     (~$165B) and CBP is standing up a refund system ("CAPE"); that affects
 //     refund mechanics, not the invalidated legal status. On 2026-10-08 the CIT
 //     also certified a class of importers who paid IEEPA duties between
-//     2025-02-01 and 2026-02-19 (Freestyle World v. CBP); no class-wide refund
-//     order has been entered yet.
+//     2025-02-01 and 2026-02-19 (Freestyle World v. CBP), and on 2026-12-18 it
+//     entered a class-wide order directing CBP to refund finally liquidated
+//     entries through CAPE Phase 3 for importers that never sued. A separate
+//     government appeal over refund authority is pending at the Federal Circuit.
 //   • Section 122 (balance-of-payments) — EXPIRED. It replaced the IEEPA
-//     tariffs (raised to 15%, the statutory max, effective 2026-02-24) and then
+//     tariffs at 10%, effective 2026-02-24 (CBP CSMS #67844987; an announced
+//     increase to the 15% statutory max was never implemented), and then
 //     lapsed BY OPERATION OF LAW at 12:01 a.m. EDT on 2026-07-24 when its
 //     150-day authority ran out; Congress did not extend it. (The 2026-05-07
 //     CIT ruling against it — stayed on 2026-06-11 — was overtaken by the
@@ -39,7 +42,7 @@
 //     the generic 10%/12.5% (exact per-country tiers are not modeled — the
 //     actions panel is rate-less by design). A Court of International Trade
 //     challenge (small businesses + Democratic-led states) was argued
-//     2026-09-30; no ruling as of this verification — status stays "active".
+//     2026-09-30; no ruling found as of this verification — status stays "active".
 //   • Section 301 (China) and Section 232 (steel/aluminum/autos/copper) rest
 //     on separate authorities and were unaffected by the IEEPA ruling. A
 //     2026-06-01 proclamation (eff. 2026-06-08) refreshed the 232 rates; copper
@@ -47,6 +50,11 @@
 //     wired into the HTS decoder, since 9903.82 is shared with steel/aluminum
 //     derivatives at a finer sub-heading than decode resolves. Revisit in a
 //     232-decoder refresh (see SECTION_232_COPPER).
+//     January 2027: a 2026-12-30 proclamation added REFINED copper at 15%
+//     effective 2027-01-01, rising to 30% on 2028-01-01. A 2026-12-31
+//     proclamation raises Canadian passenger vehicles and core parts from 25%
+//     to 35%, but it is NOT in force until Commerce sets a date by Federal
+//     Register notice (none found as of 2027-01-01). Recheck next run.
 //   • Section 301 (BRAZIL) and Section 338 (CANADA) — tracked as display-only,
 //     country-specific records. Brazil: 25% on most Brazilian goods (HTS
 //     9903.05.01), effective 2026-07-22. Canada §338: 50% on ~554 auto/dairy/
@@ -59,23 +67,34 @@
 //     STACKS on §232 for the alcohol and motor-vehicle lists, reversing the
 //     original non-stacking rule) and §338(b) import BANS effective 2026-09-29
 //     on certain Canadian alcohol, dairy-list goods, and motorcycles >800cc.
+//     Gellert v. Trump (CIT) is set for argument 2027-01-20.
 //   • Section 232 PHARMACEUTICALS (NEW in October 2026 verification) — 100%
 //     default on patented drugs/ingredients (15% EU/Japan/Korea/Switzerland/
 //     Liechtenstein; 0% UK, generics, Annex II MFN-pricing firms). Effective
 //     2026-07-31 for 17 Annex III companies, 2026-09-29 for everyone else.
 //     HTS 9903.04.60–.70. Display-only (empty chapter99Lists) pending
 //     sub-heading-precision decoding.
-//   • Section 232 POLYSILICON (NEW, "pending") — 2026-08-06 proclamation: 15%
-//     on polysilicon derivatives (ingots, wafers, cells, modules) plus minimum
-//     import prices, EFFECTIVE 2026-12-04. HTS 9903.45.30–.36. Display-only.
-//     Flip to "active" in the December verification.
-//     Both carry empty chapter99Lists because their sub-headings collide at the
+//   • Section 232 POLYSILICON — 2026-08-06 proclamation: 15% on polysilicon
+//     derivatives (ingots, wafers, cells, modules) plus minimum import prices,
+//     IN FORCE since 2026-12-04. HTS 9903.45.40–.53 per CBP CSMS #70580692
+//     (the August record cited .30–.36). Display-only.
+//     (Flipped "pending" → "active" in the January 2027 verification.)
+//   • ADDED in the January 2027 verification, all display-only: Section 232
+//     trucks/buses (since 2025-11-01), timber/furniture/cabinets (since
+//     2025-10-14; furniture 30% and cabinets 50% from 2027-01-01 per
+//     Proclamation 11000 — recheck for a CBP notice or late delay), advanced
+//     chips (since 2026-01-15), drones (since 2026-09-03; more components at
+//     25% from 2027-02-09), and Section 301 NICARAGUA (10% from 2027-01-01,
+//     15% from 2028-01-01). Section 232 ANTHRACITE COAL is "pending": flip to
+//     "active" on or after 2027-01-11.
+//   • Brazil §301 and Canada §338 both carry empty
+//     chapter99Lists because their sub-headings collide at the
 //     2-digit decoder (05.01 with forced-labor 05.20–.84; 03.12–.14 with the
 //     expired 122 "03"), so they surface on country pages only until
 //     decodeChapter99 gains sub-heading precision (same limitation as
 //     SECTION_232_COPPER).
 
-export const STATUS_AS_OF = "November 2026";
+export const STATUS_AS_OF = "January 2027";
 
 export type TariffActionStatus = "active" | "invalidated" | "expired" | "pending";
 
@@ -108,6 +127,7 @@ const CHINA = "5700";
 const MEXICO = "2010";
 const CANADA = "1220";
 const BRAZIL = "3510";
+const NICARAGUA = "2190";
 const IEEPA_FENTANYL_COUNTRIES = new Set([CHINA, MEXICO, CANADA]);
 
 // The 60 economies covered by the forced-labor Section 301 action (Census
@@ -269,7 +289,7 @@ const SECTION_232_AUTOS: TariffAction = {
   status: "active",
   description:
     "National-security tariffs on imported vehicles or vehicle parts under §232.",
-  note: "National-security tariffs on covered vehicles and parts from most sources, subject to country-specific exemptions. Unaffected by the 2026 IEEPA ruling.",
+  note: "National-security tariffs on covered vehicles and parts from most sources, subject to country-specific exemptions. A December 31, 2026 proclamation raises the rate on Canadian passenger vehicles and core parts from 25% to 35%. For USMCA-qualifying goods it applies only to non-U.S. content. It is not yet in force, pending a Commerce Department notice. Unaffected by the 2026 IEEPA ruling.",
   sourceUrl: COMMERCE_232_URL,
   chapter99Lists: ["94"],
   countrySpecific: false,
@@ -283,8 +303,8 @@ const SECTION_232_COPPER: TariffAction = {
   scope: "Product-based — covered copper goods from most sources",
   status: "active",
   description:
-    "National-security tariffs on imported semi-finished copper and copper-intensive derivative products under §232.",
-  note: "National-security tariffs on covered copper products (semi-finished copper and copper-intensive derivatives) from most sources, subject to country-specific exemptions. Added under the 2026 Section 232 restructuring; unaffected by the 2026 IEEPA ruling.",
+    "National-security tariffs on imported refined copper, semi-finished copper, and copper-intensive derivative products under §232.",
+  note: "National-security tariffs on covered copper products (semi-finished copper and copper-intensive derivatives) from most sources, subject to country-specific exemptions. Added under the 2026 Section 232 restructuring. Refined copper, including alloys, was added at 15% effective January 1, 2027, rising to 30% on January 1, 2028. Unaffected by the 2026 IEEPA ruling.",
   sourceUrl: COMMERCE_232_URL,
   // Copper falls under HTS 9903.82.20-.26, but heading 9903.82 is shared with
   // steel/aluminum derivatives and decodeChapter99() only resolves the 2-digit
@@ -319,16 +339,109 @@ const SECTION_232_POLYSILICON: TariffAction = {
   label: "Section 232 (Polysilicon)",
   authority: "Trade Expansion Act of 1962, §232",
   scope: "Product-based — polysilicon derivatives (ingots, wafers, solar cells/modules)",
-  status: "pending",
+  status: "active",
   description:
-    "National-security tariff of 15% on polysilicon derivatives plus a minimum-import-price program under §232. Proclaimed August 6, 2026; takes effect December 4, 2026.",
-  note: "15% tariff on polysilicon derivatives such as ingots, wafers, and solar cells and modules (HTS 9903.45.30–.36), plus minimum import prices; raw polysilicon is covered by the minimum-price program only. For the EU, Japan, South Korea, Taiwan, Switzerland, and Liechtenstein the combined rate is capped at 15%; UK products face 10%. Proclaimed August 6, 2026 and scheduled to take effect December 4, 2026 — not yet in force.",
+    "National-security tariff of 15% on polysilicon derivatives plus a minimum-import-price program under §232. Proclaimed August 6, 2026; in effect since December 4, 2026.",
+  note: "15% tariff on polysilicon derivatives such as ingots, wafers, and solar cells and modules (HTS 9903.45.40–.53), plus minimum import prices; raw polysilicon is covered by the minimum-price program only. For the EU, Japan, South Korea, Taiwan, Switzerland, and Liechtenstein the combined rate is capped at 15%; UK products face 10%. Proclaimed August 6, 2026 and in effect since December 4, 2026.",
   sourceUrl:
     "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-polysilicon-and-its-derivatives-into-the-united-states/",
-  // 9903.45.30–.36. Display-only (see SECTION_232_PHARMA).
+  // 9903.45.40–.53. Display-only (see SECTION_232_PHARMA).
   chapter99Lists: [],
   countrySpecific: false,
   appliesToCountry: () => true,
+};
+
+const SECTION_232_TRUCKS: TariffAction = {
+  id: "section-232-trucks",
+  label: "Section 232 (Trucks / Buses)",
+  authority: "Trade Expansion Act of 1962, §232",
+  scope: "Product-based — medium- and heavy-duty trucks, parts, and buses from most sources",
+  status: "active",
+  description:
+    "National-security tariffs on imported medium- and heavy-duty trucks, their parts, and buses under §232.",
+  note: "25% tariff on medium- and heavy-duty trucks and listed parts, and 10% on buses (HTS 9903.74.01–.11), effective November 1, 2025. For USMCA-qualifying trucks with Commerce-approved U.S. content, the tariff applies only to the non-U.S. content. Unaffected by the 2026 IEEPA ruling.",
+  sourceUrl: "https://www.federalregister.gov/d/2025-19639",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: false,
+  appliesToCountry: () => true,
+};
+
+const SECTION_232_WOOD: TariffAction = {
+  id: "section-232-wood",
+  label: "Section 232 (Timber / Furniture / Cabinets)",
+  authority: "Trade Expansion Act of 1962, §232",
+  scope: "Product-based — softwood lumber, upholstered wooden furniture, kitchen cabinets, and vanities",
+  status: "active",
+  description:
+    "National-security tariffs on imported softwood timber and lumber, upholstered wooden furniture, kitchen cabinets, and vanities under §232.",
+  note: "10% tariff on softwood timber and lumber, 30% on upholstered wooden furniture, and 50% on kitchen cabinets, vanities, and their parts (HTS 9903.76). In effect since October 14, 2025; the furniture and cabinet rates rose from 25% on January 1, 2027, except for countries with a qualifying agreement. Lower rates apply to certain partners, including the EU, Japan, and the UK. Unaffected by the 2026 IEEPA ruling.",
+  sourceUrl: "https://www.federalregister.gov/d/2026-00327",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: false,
+  appliesToCountry: () => true,
+};
+
+const SECTION_232_SEMICONDUCTORS: TariffAction = {
+  id: "section-232-semiconductors",
+  label: "Section 232 (Advanced Chips)",
+  authority: "Trade Expansion Act of 1962, §232",
+  scope: "Product-based — a narrow set of advanced computing chips and products containing them",
+  status: "active",
+  description:
+    "National-security tariff of 25% on a narrow set of advanced computing chips and products containing them under §232.",
+  note: "25% tariff on a narrow set of advanced computing chips and certain products containing them (HTS 9903.79.01), effective January 15, 2026. Chips for many U.S. uses are exempt, including data centers, repairs, research and development, startups, and non-data-center consumer and industrial applications. Unaffected by the 2026 IEEPA ruling.",
+  sourceUrl: "https://www.govinfo.gov/content/pkg/FR-2026-01-20/html/2026-01052.htm",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: false,
+  appliesToCountry: () => true,
+};
+
+const SECTION_232_DRONES: TariffAction = {
+  id: "section-232-drones",
+  label: "Section 232 (Drones)",
+  authority: "Trade Expansion Act of 1962, §232",
+  scope: "Product-based — unmanned aircraft systems and components from most sources",
+  status: "active",
+  description:
+    "National-security tariffs of 100% or 25% on imported unmanned aircraft systems and components under §232.",
+  note: "100% tariff on drones over 25 kg, drones with thermal imaging, docking stations, and certain parts, and 25% on other drones (HTS 9903.08.20–.26), effective September 3, 2026. A 25% tariff on additional components takes effect February 9, 2027. Lower rates are set for certified products of the UK (10%) and of the EU, Japan, South Korea, Taiwan, Switzerland, and Liechtenstein (15% combined). Unaffected by the 2026 IEEPA ruling.",
+  sourceUrl:
+    "https://www.federalregister.gov/documents/2026/08/19/2026-16979/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: false,
+  appliesToCountry: () => true,
+};
+
+// Flip to "active" (and move to the active group) on or after 2027-01-11.
+const SECTION_232_COAL: TariffAction = {
+  id: "section-232-coal",
+  label: "Section 232 (Anthracite Coal)",
+  authority: "Trade Expansion Act of 1962, §232",
+  scope: "Product-based — anthracite coal from most sources",
+  status: "pending",
+  description:
+    "National-security tariff of 100% on imported anthracite coal under §232. Proclaimed December 21, 2026; takes effect January 11, 2027.",
+  note: "100% tariff on anthracite coal, proclaimed December 21, 2026 and scheduled to take effect January 11, 2027 — not yet in force. For the EU, Japan, South Korea, Taiwan, Switzerland, and Liechtenstein the combined rate is capped at 15%; UK products face 10%.",
+  sourceUrl:
+    "https://www.whitehouse.gov/presidential-actions/2026/12/adjusting-imports-of-anthracite-coal-into-the-united-states/",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: false,
+  appliesToCountry: () => true,
+};
+
+const SECTION_301_NICARAGUA: TariffAction = {
+  id: "section-301-nicaragua",
+  label: "Section 301 (Nicaragua)",
+  authority: "Trade Act of 1974, §301",
+  scope: "Country-specific — imports from Nicaragua",
+  status: "active",
+  description:
+    "Additional 10% duties on Nicaraguan-origin goods that do not qualify under CAFTA-DR, under Section 301. Effective January 1, 2027.",
+  note: "Additional 10% tariff on products of Nicaragua that do not qualify as originating under CAFTA-DR (HTS 9903.89.01), effective January 1, 2027 and rising to 15% on January 1, 2028. Imposed over Nicaragua's labor-rights, human-rights, and rule-of-law practices. Unaffected by the 2026 IEEPA ruling.",
+  sourceUrl: "https://www.govinfo.gov/content/pkg/FR-2025-12-29/pdf/2025-23892.pdf",
+  chapter99Lists: [], // Display-only (see SECTION_232_PHARMA).
+  countrySpecific: true,
+  appliesToCountry: (c) => c === NICARAGUA,
 };
 
 const SECTION_301_FORCED_LABOR: TariffAction = {
@@ -354,8 +467,8 @@ const SECTION_122: TariffAction = {
   scope: "Formerly most imports",
   status: "expired",
   description:
-    "Temporary balance-of-payments surcharge under Trade Act §122 that replaced the invalidated IEEPA tariffs (raised to 15%, the statutory maximum). Its 150-day authority expired by operation of law on July 24, 2026; Congress did not extend it, so it is no longer in effect.",
-  note: "Replaced the invalidated IEEPA tariffs as an across-the-board surcharge, raised to 15% (the statutory maximum) effective February 24, 2026. Its 150-day statutory authority expired by operation of law at 12:01 a.m. EDT on July 24, 2026, and Congress did not extend it, so it is no longer in effect. (A May 7, 2026 Court of International Trade ruling against it was stayed on June 11, 2026 and then overtaken by the expiry.) A new Section 301 forced-labor action took effect the same minute as the replacement baseline.",
+    "Temporary balance-of-payments surcharge under Trade Act §122 that replaced the invalidated IEEPA tariffs (10%). Its 150-day authority expired by operation of law on July 24, 2026; Congress did not extend it, so it is no longer in effect.",
+  note: "Replaced the invalidated IEEPA tariffs as an across-the-board surcharge at 10%, effective February 24, 2026 (an announced increase to 15% was never implemented). Its 150-day statutory authority expired by operation of law at 12:01 a.m. EDT on July 24, 2026, and Congress did not extend it, so it is no longer in effect. (A May 7, 2026 Court of International Trade ruling against it was stayed on June 11, 2026 and then overtaken by the expiry.) A new Section 301 forced-labor action took effect the same minute as the replacement baseline.",
   sourceUrl:
     "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title19-section2132",
   chapter99Lists: ["03"],
@@ -440,6 +553,7 @@ const SECTION_338_CANADA: TariffAction = {
 const ALL_ACTIONS: TariffAction[] = [
   SECTION_301,
   SECTION_301_BRAZIL,
+  SECTION_301_NICARAGUA,
   SECTION_301_FORCED_LABOR,
   SECTION_338_CANADA,
   SECTION_232_STEEL,
@@ -448,6 +562,11 @@ const ALL_ACTIONS: TariffAction[] = [
   SECTION_232_COPPER,
   SECTION_232_PHARMA,
   SECTION_232_POLYSILICON,
+  SECTION_232_TRUCKS,
+  SECTION_232_WOOD,
+  SECTION_232_SEMICONDUCTORS,
+  SECTION_232_DRONES,
+  SECTION_232_COAL,
   SECTION_122,
   IEEPA_RECIPROCAL,
   IEEPA_FENTANYL,
@@ -479,6 +598,8 @@ export function getCountryActions(code: string): TariffAction[] {
   // Active, country-specific.
   if (SECTION_301.appliesToCountry(code)) actions.push(SECTION_301);
   if (SECTION_301_BRAZIL.appliesToCountry(code)) actions.push(SECTION_301_BRAZIL);
+  if (SECTION_301_NICARAGUA.appliesToCountry(code))
+    actions.push(SECTION_301_NICARAGUA);
   if (SECTION_301_FORCED_LABOR.appliesToCountry(code))
     actions.push(SECTION_301_FORCED_LABOR);
   if (SECTION_338_CANADA.appliesToCountry(code)) actions.push(SECTION_338_CANADA);
@@ -490,10 +611,15 @@ export function getCountryActions(code: string): TariffAction[] {
     SECTION_232_AUTOS,
     SECTION_232_COPPER,
     SECTION_232_PHARMA,
+    SECTION_232_POLYSILICON,
+    SECTION_232_TRUCKS,
+    SECTION_232_WOOD,
+    SECTION_232_SEMICONDUCTORS,
+    SECTION_232_DRONES,
   );
 
   // Pending — announced, not yet in effect.
-  actions.push(SECTION_232_POLYSILICON);
+  actions.push(SECTION_232_COAL);
 
   // No longer in effect — shown for context, since they recently applied.
   actions.push(SECTION_122, IEEPA_RECIPROCAL);
